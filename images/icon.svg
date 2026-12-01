@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="AXYON">
+  <!-- Anyon colours, read from scripts/release/public-repo/assets/anyon-logo*.svg:
+       magenta-burgundy #6D043F (accent), black, white. -->
+  <rect width="128" height="128" rx="26" fill="#6D043F"/>
+  <!-- AXYON symbol: solid down-pointing triangle (U+25BC) -->
+  <path d="M30 38 H98 L64 98 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="10" stroke-linejoin="round"/>
+</svg>

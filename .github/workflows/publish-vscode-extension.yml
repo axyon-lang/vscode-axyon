@@ -1,0 +1,176 @@
+# Publish the AXYON VS Code extension to the Visual Studio Marketplace.
+#
+# Two jobs, split so that no credential exists while any build step runs:
+#
+#   package   builds and packages the extension from the tagged commit with NO
+#             secrets (npm ci --ignore-scripts, tsc type check, esbuild bundle,
+#             vsce package), checks that the tag's version equals package.json's,
+#             and uploads the .vsix plus its SHA-256 as a job output.
+#   publish   runs only for a trusted tag push, in the protected
+#             `vscode-marketplace` environment, which holds the VSCE_PAT secret.
+#             It downloads the .vsix, verifies it against the SHA-256 pinned by
+#             `package`, checks the token with `vsce verify-pat`, and only then
+#             publishes. VSCE_PAT reaches exactly those two steps.
+#
+# Triggers:
+#   push of a tag vX.Y.Z   package, then publish (X.Y.Z must equal the "version"
+#                          in package.json)
+#   workflow_dispatch      rehearsal: package only, never publishes
+#   pull_request           rehearsal: package only, never publishes
+#
+# One-time setup (needs a repository admin; see CONTRIBUTING.md):
+#   a Marketplace personal access token for publisher `axyon-lang`, and the
+#   GitHub environment `vscode-marketplace` with required reviewers, a
+#   deployment tag policy admitting only `v*` tags, and the VSCE_PAT secret.
+#
+# Publishing a version to the Marketplace cannot be undone by re-publishing: a
+# version number can be used once, so a bad release needs a new version.
+#
+# Not covered: Open VSX, pre-release channel versions, and a GitHub release.
+name: publish-vscode-extension
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-vscode-extension-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    name: Package the extension
+    # GitHub-hosted, ephemeral, and literal: neither job runs on a self-hosted runner.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      publisher: ${{ steps.meta.outputs.publisher }}
+      vsix: ${{ steps.meta.outputs.vsix }}
+      sha256: ${{ steps.pack.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Read the manifest and check the tag
+        id: meta
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          publisher="$(node -p "require('./package.json').publisher")"
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::package.json version '$version' must be plain X.Y.Z (the Marketplace has no semver pre-release suffix)"
+            exit 1
+          fi
+          if [ "$EVENT" = "push" ] && [ "$REF_TYPE" = "tag" ]; then
+            tag_version="${REF_NAME#v}"
+            if [ "$tag_version" != "$version" ]; then
+              echo "::error::tag '$REF_NAME' says $tag_version but package.json says $version"
+              exit 1
+            fi
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "publisher=$publisher" >> "$GITHUB_OUTPUT"
+          echo "vsix=axyon-vscode-$version.vsix" >> "$GITHUB_OUTPUT"
+
+      # --ignore-scripts: no dependency lifecycle script runs; esbuild finds its
+      # binary through its optional platform package, so it does not need one.
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Type check and bundle
+        run: npm run compile
+
+      - name: Package
+        id: pack
+        env:
+          VSIX: ${{ steps.meta.outputs.vsix }}
+        run: |
+          set -euo pipefail
+          npx --no-install vsce package --no-dependencies --out "$VSIX"
+          echo "sha256=$(sha256sum "$VSIX" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          unzip -l "$VSIX" | tail -n +4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vscode-extension
+          path: ${{ steps.meta.outputs.vsix }}
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: Publish to the Marketplace
+    needs: package
+    # Trusted event only: a tag push in this repository. Rehearsals (pull
+    # requests, workflow_dispatch) never get here, so they never wait for the
+    # environment's approval and can never reach VSCE_PAT.
+    if: >-
+      github.event_name == 'push'
+      && github.ref_type == 'tag'
+      && startsWith(github.ref, 'refs/tags/v')
+      && github.repository == 'axyon-lang/vscode-axyon'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: vscode-marketplace
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      # vsce comes from the lockfile (integrity-checked), installed before any
+      # credential exists in this job.
+      - name: Install the pinned vsce
+        run: npm ci --ignore-scripts
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: vscode-extension
+          path: dist
+
+      - name: Verify the package is the one that was built
+        env:
+          VSIX: dist/${{ needs.package.outputs.vsix }}
+          EXPECTED: ${{ needs.package.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          actual="$(sha256sum "$VSIX" | cut -d' ' -f1)"
+          if [ "$actual" != "$EXPECTED" ]; then
+            echo "::error::$VSIX has sha256 $actual, expected $EXPECTED"
+            exit 1
+          fi
+
+      - name: Check the access token
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+          PUBLISHER: ${{ needs.package.outputs.publisher }}
+        run: npx --no-install vsce verify-pat "$PUBLISHER"
+
+      # --skip-duplicate makes a re-run of a half-finished release a no-op
+      # instead of a failure when the version is already live.
+      - name: Publish
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+          VSIX: dist/${{ needs.package.outputs.vsix }}
+        run: npx --no-install vsce publish --packagePath "$VSIX" --skip-duplicate

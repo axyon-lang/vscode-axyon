@@ -1,0 +1,186 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "AXYON",
+  "scopeName": "source.axyon",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#decorators" },
+    { "include": "#keywords" },
+    { "include": "#types" },
+    { "include": "#macros" },
+    { "include": "#functions" },
+    { "include": "#numbers" },
+    { "include": "#operators" },
+    { "include": "#constants" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.number-sign.axyon",
+          "match": "#.*$"
+        }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.axyon",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "name": "constant.character.escape.axyon",
+              "match": "\\\\."
+            },
+            {
+              "name": "meta.embedded.line.axyon",
+              "begin": "\\{",
+              "end": "\\}",
+              "patterns": [
+                { "include": "$self" }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.single.axyon",
+          "begin": "'",
+          "end": "'",
+          "patterns": [
+            {
+              "name": "constant.character.escape.axyon",
+              "match": "\\\\."
+            }
+          ]
+        }
+      ]
+    },
+    "decorators": {
+      "patterns": [
+        {
+          "name": "entity.name.function.decorator.axyon",
+          "match": "@(public|gpu|qpu|fpga|device_global|host|derive|align|repr)\\b"
+        },
+        {
+          "name": "entity.name.function.decorator.axyon",
+          "match": "@\\w+"
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.axyon",
+          "match": "\\b(if|elif|else|for|while|match|case|return|break|continue|pass)\\b"
+        },
+        {
+          "name": "keyword.declaration.axyon",
+          "comment": "`var` is contextual (#3563): the `let mut` spelling, statement start only",
+          "match": "^\\s*\\b(var)\\b(?=\\s+(?!(?:and|as|else|for|if|in|is|not|or)\\b)[A-Za-z_])"
+        },
+        {
+          "name": "keyword.declaration.axyon",
+          "match": "\\b(def|let|struct|enum|impl|trait|from|import|as)\\b"
+        },
+        {
+          "name": "keyword.operator.logical.axyon",
+          "match": "\\b(and|or|not|in)\\b"
+        },
+        {
+          "name": "storage.modifier.axyon",
+          "match": "\\b(mut|const|unsafe)\\b"
+        },
+        {
+          "name": "variable.language.axyon",
+          "match": "\\b(self|Self)\\b"
+        }
+      ]
+    },
+    "types": {
+      "patterns": [
+        {
+          "name": "storage.type.primitive.axyon",
+          "match": "\\b(i8|i16|i32|i64|u8|u16|u32|u64|f16|f32|f64|bf16|bool|string)\\b"
+        },
+        {
+          "name": "storage.type.axyon",
+          "match": "\\b[A-Z][A-Za-z0-9_]*\\b"
+        }
+      ]
+    },
+    "macros": {
+      "patterns": [
+        {
+          "name": "entity.name.function.macro.axyon",
+          "match": "\\b(println|assert|dbg)!"
+        }
+      ]
+    },
+    "functions": {
+      "patterns": [
+        {
+          "name": "entity.name.function.axyon",
+          "match": "\\b([a-z_][a-z0-9_]*)\\s*(?=\\()"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.float.axyon",
+          "match": "\\b\\d+\\.\\d+([eE][+-]?\\d+)?(_?(f16|f32|f64|bf16))?\\b"
+        },
+        {
+          "name": "constant.numeric.hex.axyon",
+          "match": "\\b0x[0-9a-fA-F_]+(_?(i8|i16|i32|i64|u8|u16|u32|u64))?\\b"
+        },
+        {
+          "name": "constant.numeric.binary.axyon",
+          "match": "\\b0b[01_]+(_?(i8|i16|i32|i64|u8|u16|u32|u64))?\\b"
+        },
+        {
+          "name": "constant.numeric.octal.axyon",
+          "match": "\\b0o[0-7_]+(_?(i8|i16|i32|i64|u8|u16|u32|u64))?\\b"
+        },
+        {
+          "name": "constant.numeric.integer.axyon",
+          "match": "\\b\\d[\\d_]*(_?(i8|i16|i32|i64|u8|u16|u32|u64))?\\b"
+        }
+      ]
+    },
+    "operators": {
+      "patterns": [
+        {
+          "name": "keyword.operator.comparison.axyon",
+          "match": "(==|!=|<=|>=|<|>)"
+        },
+        {
+          "name": "keyword.operator.arithmetic.axyon",
+          "match": "(\\+|-|\\*|/|%|\\*\\*)"
+        },
+        {
+          "name": "keyword.operator.assignment.axyon",
+          "match": "(=|\\+=|-=|\\*=|/=)"
+        },
+        {
+          "name": "keyword.operator.arrow.axyon",
+          "match": "->"
+        },
+        {
+          "name": "keyword.operator.bitwise.axyon",
+          "match": "(&|\\||\\^|~|<<|>>)"
+        }
+      ]
+    },
+    "constants": {
+      "patterns": [
+        {
+          "name": "constant.language.axyon",
+          "match": "\\b(True|False|None)\\b"
+        }
+      ]
+    }
+  }
+}

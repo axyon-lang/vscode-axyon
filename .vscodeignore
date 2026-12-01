@@ -1,0 +1,14 @@
+# Ship only the compiled client, grammar, language configuration, icon and docs.
+.vscode/**
+src/**
+tsconfig.json
+.gitignore
+.eslintrc*
+**/*.ts
+**/*.map
+*.vsix
+images/icon.svg
+node_modules/**
+.github/**
+CONTRIBUTING.md
+dist/**

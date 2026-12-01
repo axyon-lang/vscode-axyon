@@ -1,0 +1,117 @@
+{
+  "name": "vscode-axyon",
+  "displayName": "AXYON Language",
+  "description": "Language support for the AXYON programming language",
+  "version": "0.1.0",
+  "publisher": "axyon-lang",
+  "icon": "images/icon.png",
+  "license": "Apache-2.0 WITH LLVM-exception",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/axyon-lang/vscode-axyon.git"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "activationEvents": [
+    "onLanguage:axyon"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "axyon",
+        "aliases": [
+          "AXYON",
+          "axyon"
+        ],
+        "extensions": [
+          ".axpy"
+        ],
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./images/file-icon-light.svg",
+          "dark": "./images/file-icon-dark.svg"
+        }
+      }
+    ],
+    "grammars": [
+      {
+        "language": "axyon",
+        "scopeName": "source.axyon",
+        "path": "./syntaxes/axyon.tmLanguage.json"
+      }
+    ],
+    "configuration": {
+      "title": "AXYON",
+      "properties": {
+        "axyon.server.path": {
+          "type": "string",
+          "default": "",
+          "description": "Path to the axyon-ls executable. If empty, searches PATH."
+        },
+        "axyon.trace.server": {
+          "type": "string",
+          "enum": [
+            "off",
+            "messages",
+            "verbose"
+          ],
+          "default": "off",
+          "description": "Traces the communication between VS Code and the language server."
+        }
+      }
+    },
+    "commands": [
+      {
+        "command": "axyon.restartServer",
+        "title": "AXYON: Restart Language Server"
+      },
+      {
+        "command": "axyon.showServerLogs",
+        "title": "AXYON: Show Server Logs"
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "npm run typecheck && npm run bundle",
+    "watch": "tsc -watch -p ./",
+    "lint": "eslint src --ext ts",
+    "test": "node ./out/test/runTest.js",
+    "typecheck": "tsc -p ./ --noEmit",
+    "bundle": "esbuild src/extension.ts --bundle --outfile=out/extension.js --external:vscode --format=cjs --platform=node --target=node18 --minify"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "@types/vscode": "^1.85.0",
+    "@typescript-eslint/eslint-plugin": "^6.13.0",
+    "@typescript-eslint/parser": "^6.13.0",
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "0.28.2",
+    "eslint": "^8.54.0",
+    "typescript": "^5.3.0"
+  },
+  "bugs": {
+    "url": "https://github.com/axyon-lang/vscode-axyon/issues"
+  },
+  "keywords": [
+    "axyon",
+    "axpy",
+    "language server",
+    "lsp",
+    "syntax highlighting"
+  ],
+  "galleryBanner": {
+    "color": "#6D043F",
+    "theme": "dark"
+  },
+  "homepage": "https://github.com/axyon-lang/vscode-axyon#readme"
+}
